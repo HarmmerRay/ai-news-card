@@ -9,9 +9,9 @@
   <link rel="icon" href="__ASSETS__/mark.svg">
   <link rel="stylesheet" href="__ASSETS__/style.css">
   <link rel="stylesheet" href="__ASSETS__/font/index.css">
-  <link rel="preload" href="__ASSETS__/art/paper.webp" as="image">
   <script defer src="__ASSETS__/quote-text.js"></script>
   <script defer src="__ASSETS__/wallpaper.js"></script>
+  <script defer src="__ASSETS__/png.js"></script>
   <script defer src="__ASSETS__/app.js"></script>
 </head>
 <body>
@@ -53,21 +53,28 @@
         <div class="themes" role="radiogroup" aria-labelledby="library-title" id="themes"></div>
       </div>
       <div class="pair settings">
-        <label>壁纸尺寸
+        <div class="ratio-setting">
+          <div class="heading">
+            <label for="ratio">宽高比</label>
+            <output id="dimensions" for="ratio" aria-label="导出分辨率"></output>
+          </div>
           <span class="size">
-            <select id="size">
-              <option value="1440x3120">1440 × 3120</option>
-              <option value="1290x2796">1290 × 2796</option>
-              <option value="1179x2556">1179 × 2556</option>
-              <option value="1080x2400">1080 × 2400</option>
-              <option value="1080x1920">1080 × 1920</option>
-            </select>
+            <select id="ratio" aria-describedby="dimensions"></select>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
           </span>
-        </label>
+        </div>
+        <div>
+          <span id="quality-label">画质</span>
+          <div class="segments" role="radiogroup" aria-labelledby="quality-label">
+            <label><input type="radio" name="quality" value="1K"><span>1K</span></label>
+            <label><input type="radio" name="quality" value="2K" checked><span>2K</span></label>
+            <label><input type="radio" name="quality" value="4K"><span>4K</span></label>
+            <label><input type="radio" name="quality" value="8K"><span>8K</span></label>
+          </div>
+        </div>
         <div>
           <span id="position-label">文字位置</span>
-          <div class="positions" role="radiogroup" aria-labelledby="position-label">
+          <div class="segments" role="radiogroup" aria-labelledby="position-label">
             <label><input type="radio" name="position" value="43"><span>偏上</span></label>
             <label><input type="radio" name="position" value="55" checked><span>居中</span></label>
             <label><input type="radio" name="position" value="67"><span>偏下</span></label>
@@ -108,8 +115,11 @@
     <h2 id="help-title">使用帮助</h2>
     <h3>如何调整书摘？</h3>
     <p>输入原文，按回车可手动换行。作者和书名都可以留空，书名号会自动补齐。长句会自动缩小字号，文字位置会避开锁屏时钟和底部按钮。</p>
+    <h3>怎么选宽高比和画质？</h3>
+    <p>列表首项最接近当前屏幕的宽高比，按屏幕宽度除以高度计算。用电脑为手机制作时，可以手动选手机的比例。阔折叠和三折叠展开后，横屏可选 12.8 ∶ 9。</p>
+    <p>1K、2K、4K、8K 的短边分别为 1080、1440、2160、4320 像素。切换画质即可查看导出尺寸。8K 图片较大，生成需要一些时间。</p>
     <h3>如何保存壁纸？</h3>
-    <p>选择接近手机分辨率的尺寸，点击「下载壁纸」保存 PNG。也可以点「查看原图」，长按图片存入相册。锁屏时间和按钮只用于预览。</p>
+    <p>点击「下载壁纸」保存 PNG。也可以点「查看原图」，长按图片存入相册。锁屏时间和按钮只用于预览。</p>
     <h3>内容会保存在哪里？</h3>
     <p>图片在当前浏览器中生成，书摘不会提交到服务器。离开页面前请记得保存图片。</p>
   </dialog>

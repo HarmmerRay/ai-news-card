@@ -13,7 +13,7 @@ function buildWeb(output = path.resolve(__dirname, '../dist')) {
     files.set(name, data);
     hash.update(name).update(data);
   }
-  for (const file of ['app.js', 'wallpaper.js', 'style.css', 'mark.svg']) add(file);
+  for (const file of ['app.js', 'wallpaper.js', 'png.js', 'style.css', 'mark.svg']) add(file);
   add('quote-text.js', path.join(__dirname, 'quote-text.js'));
   for (const dir of ['art', 'thumbs']) {
     for (const file of fs.readdirSync(path.join(web, dir)).sort()) {
