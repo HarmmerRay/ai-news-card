@@ -1,21 +1,48 @@
 # 📰 AI News Card
 
-> 将 AI 新闻转化为精美的社交媒体卡片图片（1080×1440，适配抖音 / 小红书竖屏）
+将喜欢的书摘排成手机壁纸，或把一条新闻的概述和点评生成抖音、小红书卡片。
 
-输入一条新闻的概述和锐评，自动生成多页卡片图片。长文本智能拆分，两套风格主题，一键出图。
+支持命令行参数、JSON 文件和标准输入，也可通过 [AI Agent Skill](skill/SKILL.md) 调用。
 
-支持 **JSON 文件 / 命令行参数 / stdin 管道** 三种输入方式，可封装为 AI Agent Skill 调用。
+## 📖 书页留白 · 手机壁纸
 
-## ✨ 特性
+<img src="examples/book-page.png" width="250" alt="刘慈欣《三体》书摘壁纸，暖色纸面，墨色宋体，正文左对齐">
 
-- **两套平台风格** — 抖音（清新蓝·科技睿智）& 小红书（小清新·可爱）
-- **长文本自动分页** — 每页 ≤110 字，56px 大字号 + 大留白
-- **双模板类型** — 新闻概述（可多页）+ 点评（单页）
-- **多种输入方式** — JSON 文件、命令行参数、stdin 管道
-- **高清输出** — 1080×1440 px，2x 设备像素比
-- **纯前端渲染** — HTML/CSS 模板 + Playwright 截图
+完成[安装](#安装)后，传入 `--quote` 即可生成一张 **1440 × 3120 px** 的竖屏 PNG。壁纸只印原文和可选的出处，上下留白给系统时钟和锁屏控件。
 
-## 📸 效果展示
+```bash
+node scripts/generate.js \
+  --quote '弱小和无知不是生存的障碍，傲慢才是。' \
+  --author 刘慈欣 --book 三体
+```
+
+也可以编辑 [examples/book-page.json](examples/book-page.json)，再用文件或管道生成。`quote` 会自动选择 `book-page` 主题。
+
+```bash
+node scripts/generate.js --input examples/book-page.json
+node scripts/generate.js --size 1179x2556 --position 52 < examples/book-page.json
+```
+
+想自己断句时，在 JSON 原文中用 `\n` 换行。`author` 和 `book` 可分别省略，书名号会自动补齐。
+
+```json
+{
+  "quote": "弱小和无知\n不是生存的障碍，\n傲慢才是。",
+  "author": "刘慈欣",
+  "book": "《三体》",
+  "size": "1440x3120",
+  "position": 55
+}
+```
+
+- **自动排版**会优先保留手动换行，长句按标点和词组折行，必要时缩小字号。一屏仍放不下时会提示缩短选段，避免截断原文。
+- **位置**以屏幕顶部为起点，默认让正文和出处的整体中心位于屏高的 55%。为保留上下空白，整块文字会限制在屏高的 34% 至 76% 之间。
+- **文件名**为 `book-page-<id>.png`。不同书摘、出处、尺寸或位置可以存放在同一目录。使用相同参数再次生成会更新原图。
+- 已使用 `--summary` 传入单段文字的脚本也可以指定 `--styles book-page`。书摘和新闻主题需分别生成。
+
+## 📸 新闻卡片
+
+默认同时生成抖音和小红书两套卡片。概述按每页最多 95 字分页，点评单独一页。每张 PNG 为 2160 × 2880 px。
 
 ### 抖音风（清新蓝）
 
@@ -40,12 +67,11 @@ npm install
 npx playwright install chromium
 ```
 
-### 生成卡片
+### 生成新闻卡片
 
-**方式一：JSON 文件输入**
+将以下内容保存为 `news.json`，也可直接用项目中的 `news_data.json` 试运行。
 
 ```json
-// news.json
 {
   "summary": "新闻概述文本，支持长文本自动分页...",
   "critique": "一句话锐评。"
@@ -56,7 +82,7 @@ npx playwright install chromium
 node scripts/generate.js --input news.json --output output/
 ```
 
-**方式二：命令行参数**
+或直接传入概述和点评。
 
 ```bash
 node scripts/generate.js \
@@ -65,34 +91,36 @@ node scripts/generate.js \
   --output output/
 ```
 
-**方式三：stdin 管道**
+通过标准输入读取 JSON 也可以生成卡片。
 
 ```bash
 echo '{"summary":"...","critique":"..."}' | node scripts/generate.js --output output/
 ```
 
-**只生成一种风格：**
+用 `--styles` 选择一种风格。
 
 ```bash
 node scripts/generate.js --input news.json --output output/ --styles douyin
 node scripts/generate.js --input news.json --output output/ --styles xhs
 ```
 
-### 输出结构
+### 新闻输出示例
+
+概述分成两页时，点评排在第三张。同一天生成多条新闻时，建议用 `--output` 指定不同目录，避免同名覆盖。
 
 ```
 output/
-├── douyin-summary-1.png     # 抖音风-概述第1页
-├── douyin-summary-2.png     # 抖音风-概述第2页（自动分页）
-├── douyin-critique.png      # 抖音风-锐评
-├── xhs-summary-1.png        # 小红书风-概述第1页
-├── xhs-summary-2.png        # 小红书风-概述第2页
-└── xhs-critique.png         # 小红书风-小编评论
+├── douyin-1.png
+├── douyin-2.png
+├── douyin-3-critique.png
+├── xhs-1.png
+├── xhs-2.png
+└── xhs-3-critique.png
 ```
 
 ## 🤖 安装为 AI Agent Skill
 
-本项目可封装为 Skill，安装到支持 Skill 的 AI Agent（如 [Hermes Agent](https://github.com/nousresearch/hermes-agent)）上，让 AI 直接调用生成卡片。
+本项目可安装到支持 Skill 的 AI Agent（如 [Hermes Agent](https://github.com/nousresearch/hermes-agent)）上，直接生成书摘壁纸或新闻卡片。
 
 ### 安装 Skill
 
@@ -106,29 +134,28 @@ cd ai-news-card
 ./skill/install.sh /path/to/your/agent/skills/
 ```
 
-安装后重启 AI Agent，即可通过自然语言调用：
-
-```
-用户：帮我生成一张关于 GPT-5 发布的新闻卡片
-AI Agent：[调用 ai-news-card skill，自动生成图片]
-```
-
-详见 [skill/SKILL.md](skill/SKILL.md)。
+安装后重启 AI Agent，即可通过自然语言调用。详见 [skill/SKILL.md](skill/SKILL.md)。
 
 ## 📖 命令行参数
 
 | 参数 | 简写 | 说明 |
 |------|------|------|
 | `--input <file>` | `-i` | JSON 文件路径 |
+| `--quote <text>` | | 书摘原文，自动使用 `book-page` |
+| `--author <name>` | | 作者，可选 |
+| `--book <title>` | | 书名，可选 |
+| `--size <宽x高>` | | 壁纸竖屏像素尺寸，默认 `1440x3120`，高度上限 8192 |
+| `--position <百分比>` | | 书摘和出处中心距顶部的位置，取值 0–100，默认 55 |
 | `--summary <text>` | `-s` | 新闻概述文本 |
 | `--critique <text>` | `-c` | 点评/锐评文本 |
-| `--output <dir>` | `-o` | 输出目录（默认 `./output`） |
-| `--styles <list>` | | 风格，逗号分隔（`douyin,xhs`），默认两套都生成 |
+| `--date <date>` | `-d` | 指定新闻日期或默认输出目录日期，格式为 `YYYY-MM-DD` |
+| `--output <dir>` | `-o` | 输出目录，默认为项目下的 `output/YYYY.MM.DD/` |
+| `--styles <list>` | | 新闻默认 `douyin,xhs`，书摘单独使用 `book-page` |
 | `--help` | `-h` | 显示帮助 |
 
 ## 🎨 自定义风格
 
-模板样式在 `templates/base.html` 中定义，直接修改 CSS：
+在 `templates/book-page.html` 中调整纸张纹理、正文和署名。新闻卡片的样式在 `templates/base.html` 中定义。
 
 | 元素 | 抖音风 | 小红书风 |
 |------|--------|----------|
@@ -141,7 +168,7 @@ AI Agent：[调用 ai-news-card skill，自动生成图片]
 
 ```javascript
 // scripts/generate.js
-const CHARS_PER_PAGE = 110;  // 改大 → 更多字/页，改小 → 更大留白
+const CHARS_PER_PAGE = 95;  // 仅影响新闻概述的分页
 ```
 
 ## 📁 项目结构
@@ -149,13 +176,16 @@ const CHARS_PER_PAGE = 110;  // 改大 → 更多字/页，改小 → 更大留�
 ```
 ai-news-card/
 ├── templates/
-│   └── base.html           # CSS 模板（两套风格定义）
+│   ├── base.html           # 抖音和小红书卡片
+│   └── book-page.html      # 书页留白壁纸
 ├── scripts/
-│   └── generate.js         # 生成脚本（支持外部输入）
+│   ├── generate.js         # 命令行入口和新闻卡片渲染
+│   └── book-page.js        # 书摘排版和壁纸渲染
 ├── skill/
 │   ├── SKILL.md            # AI Agent Skill 定义
 │   └── install.sh          # Skill 安装脚本
-├── examples/               # 效果展示图
+├── examples/               # 示例图片和书摘 JSON
+├── test/                   # 输入和图片生成测试
 ├── package.json
 ├── .gitignore
 └── README.md
@@ -163,10 +193,9 @@ ai-news-card/
 
 ## 🔧 技术实现
 
-1. **文本分页** — 按标点符号（。！？；）智能断句，确保每页文字不超过阈值
-2. **HTML 渲染** — 纯 CSS 渐变背景 + Flexbox 居中布局
-3. **截图输出** — Playwright 驱动 Chromium，deviceScaleFactor=2 保证清晰度
-4. **字体** — Noto Sans SC（思源黑体），通过网络字体加载
+Playwright 驱动 Chromium 渲染 HTML 和 CSS。新闻卡片在 1080 × 1440 画布上以 2 倍像素比导出，正文使用 64px 字号。壁纸按指定像素尺寸直接导出，优先使用本机宋体 Songti SC，依赖中附带 Noto Serif SC 作为离线备用字体。
+
+安装依赖和 Chromium 后，运行 `npm test` 可检查书摘排版、PNG 尺寸、输入校验和新闻兼容性。
 
 ## 📝 License
 

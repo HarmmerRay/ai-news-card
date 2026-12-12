@@ -1,24 +1,24 @@
 #!/usr/bin/env node
 
 /**
- * AI 新闻卡片生成器
- * 
- * 输入：一条新闻（概述 + 点评）
- * 输出：抖音风 + 小红书风 两套卡片图片（1080×1440）
- * 
+ * 新闻卡片和书摘壁纸生成器
+ *
  * 用法：
  *   1. JSON 文件输入：  node generate.js --input news.json --output out/
  *   2. 命令行参数：     node generate.js --summary "新闻概述..." --critique "锐评..." --output out/
  *   3. stdin 管道：     cat news.json | node generate.js --output out/
  *   4. 无参数（测试）：  node generate.js --output out/
+ *   5. 书页留白壁纸：   node generate.js --quote "书摘原文" --author "作者" --book "书名"
  *
  * JSON 格式：
  *   { "summary": "新闻概述文本", "critique": "点评文本" }
+ *   { "quote": "书摘原文", "author": "作者", "book": "书名" }
  */
 
 const { chromium } = require('playwright');
 const path = require('path');
 const fs = require('fs');
+const { prepareBookPage, generateBookPage } = require('./book-page');
 
 // ============ 配置 ============
 const CARD_W = 1080;
@@ -28,31 +28,50 @@ const CHARS_PER_PAGE = 95;
 // ============ 参数解析 ============
 function parseArgs() {
   const args = process.argv.slice(2);
-  const opts = { input: null, summary: null, critique: null, date: null, output: null, styles: null };
+  const opts = {};
 
   for (let i = 0; i < args.length; i++) {
     switch (args[i]) {
       case '--input':  case '-i': opts.input = args[++i]; break;
       case '--summary': case '-s': opts.summary = args[++i]; break;
       case '--critique': case '-c': opts.critique = args[++i]; break;
+      case '--quote':
+      case '--author':
+      case '--book':
+      case '--size':
+      case '--position': {
+        const flag = args[i];
+        const value = args[++i];
+        if (!value || value.startsWith('--')) throw new Error(`${flag} 需要一个值`);
+        opts[flag.slice(2)] = value;
+        break;
+      }
       case '--date':   case '-d': opts.date = args[++i]; break;
       case '--output':  case '-o': opts.output = args[++i]; break;
-      case '--styles':  opts.styles = args[++i] ? args[i].split(',') : null; break;
+      case '--styles':  opts.styles = args[++i] ? args[i].split(',').map(s => s.trim()) : null; break;
       case '--help':    case '-h':
         console.log(`AI News Card Generator
 
 用法:
-  node generate.js --input news.json --output out/
-  node generate.js --summary "概述..." --critique "锐评..." --output out/
-  cat news.json | node generate.js --output out/
-  node generate.js --output out/   # 无参数使用内置测试数据
+  node scripts/generate.js --input news.json --output out/
+  node scripts/generate.js --summary "概述..." --critique "锐评..." --output out/
+  node scripts/generate.js --quote "弱小和无知不是生存的障碍，傲慢才是。" --author 刘慈欣 --book 三体
+  node scripts/generate.js --input examples/book-page.json --size 1179x2556
+  node scripts/generate.js --output out/ < news.json
+  node scripts/generate.js --output out/   # 无参数使用内置测试数据
 
 参数:
-  -i, --input <file>     JSON 文件路径（{ "summary": "...", "critique": "..." }）
+  -i, --input <file>     新闻或书摘 JSON 文件路径
   -s, --summary <text>   新闻概述文本
   -c, --critique <text>  点评/锐评文本
-  -o, --output <dir>     输出目录（默认: ./output）
-      --styles <list>    指定风格，逗号分隔（douyin,xhs），默认两套都生成
+  -d, --date <date>      新闻日期或输出目录日期
+  -o, --output <dir>     输出目录（默认: ./output/YYYY.MM.DD）
+      --styles <list>    新闻默认 douyin,xhs，书摘自动使用 book-page
+      --quote <text>     书页留白壁纸原文，保留手动换行
+      --author <name>    作者（可选）
+      --book <title>     书名（可选，自动添加书名号）
+      --size <宽x高>     竖屏 PNG 像素尺寸（默认 1440x3120）
+      --position <0-100> 书摘中心距顶部的百分比（默认 55，文字限制在屏高的 34% 至 76%）
   -h, --help             显示帮助`);
         process.exit(0);
     }
@@ -69,44 +88,18 @@ function formatDate(dateStr) {
   return dateStr; // 原样返回
 }
 
-// ============ 读取新闻数据 ============
-function readNewsData(opts) {
-  // 优先级 1: --input JSON 文件
-  if (opts.input) {
-    const raw = fs.readFileSync(opts.input, 'utf8');
-    const data = JSON.parse(raw);
-    return {
-      summary: data.summary || '',
-      critique: data.critique || '',
-      date: formatDate(opts.date || data.date || data.pubDate || ''),
-    };
-  }
-
-  // 优先级 2: --summary + --critique 命令行参数
-  if (opts.summary || opts.critique) {
-    return {
-      summary: opts.summary || '',
-      critique: opts.critique || '',
-      date: formatDate(opts.date || ''),
-    };
-  }
-
-  // 优先级 3: stdin 管道
+// ============ 文件、命令行、管道（依次优先） ============
+function readInput(opts) {
+  if (opts.input) return JSON.parse(fs.readFileSync(opts.input, 'utf8'));
+  if (opts.quote !== undefined || opts.summary || opts.critique) return opts;
   if (!process.stdin.isTTY) {
-    try {
-      const raw = fs.readFileSync('/dev/stdin', 'utf8').trim();
-      if (raw) {
-        const data = JSON.parse(raw);
-        return {
-          summary: data.summary || '',
-          critique: data.critique || '',
-          date: formatDate(opts.date || data.date || data.pubDate || ''),
-        };
-      }
-    } catch (e) { /* stdin 不是有效 JSON，降级到测试数据 */ }
+    const raw = fs.readFileSync(0, 'utf8').trim();
+    if (raw) return JSON.parse(raw);
   }
+  return null;
+}
 
-  // 优先级 4: 内置测试数据
+function exampleNews() {
   console.log('ℹ️  未提供输入，使用内置测试数据（传入 --input 或 --summary 自定义内容）\n');
   return {
     summary: `美国政府对 AI 模型 Fable 实施了临时关闭措施，这一事件被广泛视为 AI 安全管控时代的标志性转折点。
@@ -119,7 +112,6 @@ Fable 此前因其在对话生成中展现出的高度拟人化能力而受到�
 
 值得注意的是，此次关闭是"临时性"的，这意味着监管框架仍在摸索中，真正的常态化监管标准尚未确立。`,
     critique: '一个 AI 模型被政府"关闭"本身就是里程碑——说明监管终于开始动真格了。但"临时"两个字也暴露了尴尬现实：标准还没定清楚，先关了再说。这不叫治理，这叫恐慌。',
-    date: formatDate(opts.date || ''),
   };
 }
 
@@ -258,10 +250,9 @@ const CSS = fs.readFileSync(path.join(__dirname, '..', 'templates', 'base.html')
   .match(/<style>([\s\S]*?)<\/style>/)[1];
 
 // ============ 主流程 ============
-async function generate(newsItem, outputDir, styleList) {
-  let browser;
+async function launchBrowser() {
   try {
-    browser = await chromium.launch();
+    return await chromium.launch();
   } catch (e) {
     console.error('\n❌ 无法启动 Playwright Chromium 浏览器');
     console.error('请运行以下命令安装浏览器：\n');
@@ -270,6 +261,9 @@ async function generate(newsItem, outputDir, styleList) {
     console.error('  cd node_modules/ai-news-card && npx playwright install chromium\n');
     process.exit(1);
   }
+}
+
+async function generateNews(browser, newsItem, outputDir, styleList) {
   const context = await browser.newContext({
     viewport: { width: CARD_W, height: CARD_H },
     deviceScaleFactor: 2,
@@ -309,21 +303,45 @@ async function generate(newsItem, outputDir, styleList) {
     console.log(`  ✅ ${critiqueFile}`);
   }
 
-  await browser.close();
-  console.log(`\n🎉 完成！共 ${results.length} 张图片 → ${outputDir}`);
   return results;
 }
 
 // ============ 运行 ============
-(async () => {
+async function main() {
   const opts = parseArgs();
-  const news = readNewsData(opts);
-  const outputDir = opts.output || path.join(__dirname, '..', 'output', formatDate(opts.date || news.date || ''));
-  const styleList = opts.styles || ['douyin', 'xhs'];
+  const data = readInput(opts);
+  const date = formatDate(opts.date || data?.date || data?.pubDate);
+  const outputDir = opts.output || path.join(__dirname, '..', 'output', date);
+  const isBookPage = data?.quote !== undefined || opts.styles?.includes('book-page')
+    || ['author', 'book', 'size', 'position'].some(key => opts[key] !== undefined);
+  const wallpaper = isBookPage ? prepareBookPage(data, opts) : null;
+  if (!wallpaper && data && !data.summary && !data.critique) {
+    throw new Error('请在 JSON 中提供书摘原文 quote 或新闻内容 summary / critique');
+  }
 
-  console.log(`📝 概述: ${news.summary.length} 字`);
-  console.log(`📝 点评: ${news.critique.length} 字`);
-  console.log(`🎨 风格: ${styleList.join(', ')}\n`);
+  const browser = await launchBrowser();
+  try {
+    if (wallpaper) {
+      const file = await generateBookPage(browser, wallpaper, outputDir);
+      console.log(`📖 书页留白 · ${wallpaper.width}×${wallpaper.height} → ${file}`);
+      return;
+    }
 
-  await generate(news, outputDir, styleList);
-})();
+    const news = data || exampleNews();
+    const summary = news.summary || '';
+    const critique = news.critique || '';
+    const styleList = opts.styles || ['douyin', 'xhs'];
+    console.log(`📝 概述: ${summary.length} 字`);
+    console.log(`📝 点评: ${critique.length} 字`);
+    console.log(`🎨 风格: ${styleList.join(', ')}\n`);
+    const results = await generateNews(browser, { summary, critique, date }, outputDir, styleList);
+    console.log(`\n🎉 完成！共 ${results.length} 张图片 → ${outputDir}`);
+  } finally {
+    await browser.close();
+  }
+}
+
+main().catch(error => {
+  console.error(`❌ ${error.message}`);
+  process.exitCode = 1;
+});

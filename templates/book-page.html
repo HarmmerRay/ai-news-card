@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <link rel="icon" href="data:,">
+  <style>
+    body {
+      margin: 0;
+      height: 100vh;
+      font-family: 'Songti SC', 'Noto Serif SC Variable', 'Noto Serif CJK SC', SimSun, serif;
+      color: #352f28;
+      background-color: #f2ecdf;
+      background-image:
+        radial-gradient(ellipse at 94% 24%, #fcf8ed, transparent 65%),
+        linear-gradient(92deg, #dcd2bf, #f3eddf 3%, transparent 12%);
+    }
+
+    body::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      opacity: .25;
+      background-image:
+        radial-gradient(#76644a42 .45px, transparent .8px),
+        radial-gradient(#ffffff8a .55px, transparent .9px);
+      background-size: 3.7px 4.1px, 5.3px 3.6px;
+      background-position: 0 0, 2px 1px;
+    }
+
+    main {
+      position: absolute;
+      left: 11%;
+      right: 10%;
+      font-size: 8.6vw;
+      transform: translateY(-50%);
+      line-break: strict;
+      overflow-wrap: anywhere;
+    }
+
+    blockquote {
+      margin: 0;
+      font-weight: 500;
+      line-height: 1.72;
+      letter-spacing: .025em;
+      white-space: pre-wrap;
+    }
+
+    .line { min-height: 1lh; }
+    .clause {
+      display: inline-block;
+      vertical-align: top;
+      max-width: 100%;
+      text-wrap: balance;
+    }
+    .word { white-space: nowrap; }
+
+    cite {
+      display: block;
+      margin-top: 1.65em;
+      font-size: clamp(3.6vw, .57em, 4.9vw);
+      line-height: 1.5;
+      color: #6a5d4c;
+      font-style: normal;
+      letter-spacing: .07em;
+      text-wrap: balance;
+    }
+    cite:empty { display: none; }
+  </style>
+</head>
+<body>
+  <main>
+    <blockquote></blockquote>
+    <cite></cite>
+  </main>
+</body>
+</html>
