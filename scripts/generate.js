@@ -23,7 +23,7 @@ const fs = require('fs');
 // ============ 配置 ============
 const CARD_W = 1080;
 const CARD_H = 1440;
-const CHARS_PER_PAGE = 110;
+const CHARS_PER_PAGE = 95;
 
 // ============ 参数解析 ============
 function parseArgs() {
@@ -285,8 +285,9 @@ async function generate(newsItem, outputDir, styleList) {
   for (const style of styleList) {
     const styleName = style === 'douyin' ? 'douyin' : 'xhs';
 
-    // 1. 概述 → 多页
-    const summaryPages = splitText(newsItem.summary, CHARS_PER_PAGE);
+    // 1. 概述 → 多页（兼容字符串或数组）
+    const summaryText = Array.isArray(newsItem.summary) ? newsItem.summary.join('') : newsItem.summary;
+    const summaryPages = splitText(summaryText, CHARS_PER_PAGE);
     for (let i = 0; i < summaryPages.length; i++) {
       const html = buildSummaryHTML(summaryPages[i], style, newsItem.date);
       await page.evaluate((h) => { document.body.innerHTML = h; }, html);
@@ -317,7 +318,7 @@ async function generate(newsItem, outputDir, styleList) {
 (async () => {
   const opts = parseArgs();
   const news = readNewsData(opts);
-  const outputDir = opts.output || path.join(__dirname, '..', 'output');
+  const outputDir = opts.output || path.join(__dirname, '..', 'output', formatDate(opts.date || news.date || ''));
   const styleList = opts.styles || ['douyin', 'xhs'];
 
   console.log(`📝 概述: ${news.summary.length} 字`);
