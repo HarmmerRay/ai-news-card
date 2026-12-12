@@ -2,6 +2,7 @@ const { createHash } = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
+const { quoteSource, quoteLines } = require('./quote-text');
 
 function prepareBookPage(data, opts) {
   if (opts.styles && (opts.styles.length !== 1 || opts.styles[0] !== 'book-page')) {
@@ -17,8 +18,7 @@ function prepareBookPage(data, opts) {
   if (typeof author !== 'string' || typeof book !== 'string') {
     throw new Error('作者和书名应为文本');
   }
-  const title = book.trim().replace(/^《(.*)》$/u, '$1').trim();
-  const source = [author.trim(), title && `《${title}》`].filter(Boolean).join(' ·');
+  const source = quoteSource(author, book);
 
   const size = opts.size ?? data.size ?? '1440x3120';
   const match = typeof size === 'string' && /^(\d+)[xX×](\d+)$/.exec(size);
@@ -38,28 +38,20 @@ function prepareBookPage(data, opts) {
 }
 
 // 在 Chromium 里按最终字体和实际画布排版，所有书摘内容都作为纯文本插入。
-async function layoutBookPage({ quote, source, position }) {
+async function layoutBookPage({ lines, source, position }) {
   const excerpt = document.querySelector('main');
   const text = document.querySelector('blockquote');
   document.querySelector('cite').textContent = source;
-  const words = new Intl.Segmenter('zh-CN', { granularity: 'word' });
-
-  // 手动分行优先。短分句尽量整句放置，长分句允许在词间折行。
-  for (const line of quote.split('\n')) {
+  for (const line of lines) {
     const row = document.createElement('div');
     row.className = 'line';
     text.append(row);
-    const clauses = line.match(/[^，：。；？！]*[，：。；？！]+[”’）】》」』]*|.+$/gu) || [];
-    for (const clause of clauses) {
+    for (const clause of line) {
       const part = document.createElement('span');
       part.className = 'clause';
       row.append(part);
-      let group = '';
-      for (const { segment, isWordLike } of words.segment(clause)) {
-        group += segment;
-        // 让常用连接词和后面的词一起排，避免一行以“不是”等结束。
-        if (/^(?:不是|是|与|和|却|但|而|把|被|让|从|对|在)$/u.test(segment)) continue;
-        if (isWordLike && group.length > 1 && group.length <= 6) {
+      for (const group of clause) {
+        if (group.length > 1) {
           const word = document.createElement('span');
           word.className = 'word';
           word.textContent = group;
@@ -67,9 +59,7 @@ async function layoutBookPage({ quote, source, position }) {
         } else {
           part.append(group);
         }
-        group = '';
       }
-      part.append(group);
     }
   }
 
@@ -94,7 +84,7 @@ async function generateBookPage(browser, wallpaper, outputDir) {
   await page.goto(pathToFileURL(template).href);
   const font = require.resolve('@fontsource-variable/noto-serif-sc');
   await page.addStyleTag({ url: pathToFileURL(font).href });
-  if (!await page.evaluate(layoutBookPage, wallpaper)) {
+  if (!await page.evaluate(layoutBookPage, { ...wallpaper, lines: quoteLines(wallpaper.quote) })) {
     throw new Error('书摘和出处超出一屏，请选取较短的原文或减少手动换行');
   }
 

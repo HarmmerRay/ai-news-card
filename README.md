@@ -4,7 +4,21 @@
 
 支持命令行参数、JSON 文件和标准输入，也可通过 [AI Agent Skill](skill/SKILL.md) 调用。
 
-## 📖 书页留白 · 手机壁纸
+## 在线制作书摘壁纸
+
+[打开书摘壁纸](https://sub.hugme.space/quote-wallpaper/) · [产品导航](https://hugme.space/landing/)
+
+输入原文、作者和书名，选择背景、尺寸与文字位置。回车可以手动换行，作者和书名均可省略。点击「下载壁纸」保存 PNG，手机上也可以点「查看原图」后长按保存。图片在浏览器里生成，原文不会发送到服务器。系统时间和锁屏控件只用于预览。
+
+- 样式库包含书页留白、青山远黛、月夜松林、橘色落日、草木清笺。
+- 默认导出 1440 × 3120 像素，也可选择 1290 × 2796、1179 × 2556、1080 × 2400、1080 × 1920。导出尺寸与显示器缩放比例无关。
+- 原文最多 200 字。字号会根据字数、换行和画面自动调整。排不下时会提示缩短选段，保留原文供编辑。
+
+安装依赖后运行 `npm run dev`，在浏览器中打开 `http://127.0.0.1:5178/`。此命令通过 Python 3 预览静态产物，编辑后运行 `npm run build:web` 再刷新即可。
+
+`npm run build:web` 将页面、背景、缩略图和 Noto Serif SC 字体分片输出到 `dist/`。可将该目录作为独立站点或子目录部署。`bash scripts/deploy-web.sh us-vps` 适用于现有 Nginx 环境，会单独构建当前版本，首次发布前备份站点配置，验证通过后切换到新版本。站点保留旧资源以支持已打开的页面。
+
+## 📖 命令行 · 书页留白
 
 <img src="examples/book-page.png" width="250" alt="刘慈欣《三体》书摘壁纸，暖色纸面，墨色宋体，正文左对齐">
 
@@ -180,7 +194,12 @@ ai-news-card/
 │   └── book-page.html      # 书页留白壁纸
 ├── scripts/
 │   ├── generate.js         # 命令行入口和新闻卡片渲染
-│   └── book-page.js        # 书摘排版和壁纸渲染
+│   ├── book-page.js        # 命令行书摘排版和壁纸渲染
+│   ├── quote-text.js       # 共享的断句与署名规则
+│   ├── build-web.js        # 构建静态网页
+│   └── deploy-web.sh       # 发布静态站
+├── web/                    # 壁纸编辑器、画布渲染和样式素材
+├── deploy/                 # Nginx 子目录配置
 ├── skill/
 │   ├── SKILL.md            # AI Agent Skill 定义
 │   └── install.sh          # Skill 安装脚本
@@ -193,9 +212,9 @@ ai-news-card/
 
 ## 🔧 技术实现
 
-Playwright 驱动 Chromium 渲染 HTML 和 CSS。新闻卡片在 1080 × 1440 画布上以 2 倍像素比导出，正文使用 64px 字号。壁纸按指定像素尺寸直接导出，优先使用本机宋体 Songti SC，依赖中附带 Noto Serif SC 作为离线备用字体。
+网页版使用 Canvas 按目标分辨率绘图。命令行通过 Playwright 驱动 Chromium 渲染 HTML 和 CSS。新闻卡片在 1080 × 1440 画布上以 2 倍像素比导出，正文使用 64px 字号。壁纸按指定像素尺寸直接导出，优先使用本机宋体 Songti SC，依赖中附带 Noto Serif SC 作为离线备用字体。
 
-安装依赖和 Chromium 后，运行 `npm test` 可检查书摘排版、PNG 尺寸、输入校验和新闻兼容性。
+安装依赖和 Chromium 后，运行 `npm test` 可检查书摘排版、输入校验和新闻兼容性，并实际下载网页中所有主题与尺寸组合的 PNG，核实文件中的像素宽高。
 
 ## 📝 License
 

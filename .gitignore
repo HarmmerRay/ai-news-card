@@ -3,3 +3,5 @@ output/
 *.log
 .DS_Store
 .env
+
+dist/

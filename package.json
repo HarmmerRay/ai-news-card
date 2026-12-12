@@ -10,12 +10,16 @@
     "scripts/",
     "templates/",
     "examples/book-page.json",
-    "skill/"
+    "skill/",
+    "web/",
+    "deploy/"
   ],
   "scripts": {
     "generate": "node scripts/generate.js",
     "test": "node --test",
-    "postinstall": "playwright install chromium || echo \"⚠️  Playwright chromium 安装失败，请手动运行: npx playwright install chromium\""
+    "postinstall": "playwright install chromium || echo \"⚠️  Playwright chromium 安装失败，请手动运行: npx playwright install chromium\"",
+    "build:web": "node scripts/build-web.js",
+    "dev": "npm run build:web && python3 -m http.server 5178 --bind 127.0.0.1 --directory dist"
   },
   "keywords": [
     "ai",

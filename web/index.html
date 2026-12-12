@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#fbfaf7">
+  <title>书摘壁纸 · 把喜欢的句子做成手机壁纸</title>
+  <meta name="description" content="输入书摘、作者和书名，从纸页、山水、月夜、落日与草木中选一款背景，预览锁屏并保存高清壁纸。图片在浏览器本地生成。">
+  <link rel="icon" href="__ASSETS__/mark.svg">
+  <link rel="stylesheet" href="__ASSETS__/style.css">
+  <link rel="stylesheet" href="__ASSETS__/font/index.css">
+  <link rel="preload" href="__ASSETS__/art/paper.webp" as="image">
+  <script defer src="__ASSETS__/quote-text.js"></script>
+  <script defer src="__ASSETS__/wallpaper.js"></script>
+  <script defer src="__ASSETS__/app.js"></script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <symbol id="save" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M9 20H4v-5m11 5h5v-5"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  </svg>
+  <header>
+    <div class="bar">
+      <h1><img src="__ASSETS__/mark.svg" width="36" height="36" alt="">书摘壁纸</h1>
+      <nav aria-label="网站导航">
+        <a href="https://hugme.space/landing/" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>产品导航
+        </a>
+        <button id="help" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.4"/><path d="M9 9a3 3 0 1 1 4.3 2.7c-1 .5-1.3 1-1.3 2M12 17h.01"/></svg>使用帮助</button>
+      </nav>
+    </div>
+  </header>
+  <noscript>请开启浏览器的 JavaScript 来生成壁纸。</noscript>
+  <main>
+    <section class="editor" aria-label="编辑壁纸">
+      <div class="content">
+        <div class="heading">
+          <h2><label for="quote">书摘内容</label></h2>
+          <button id="example"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 0 1 16-4l2 3m0-6v6h-6m6 3a9 9 0 0 1-16 4l-2-3m0 6v-6h6"/></svg>换个示例</button>
+        </div>
+        <div class="quote-box">
+          <textarea id="quote" rows="3" placeholder="写下你喜欢的句子，回车可以手动换行" aria-describedby="count error">弱小和无知不是生存的障碍，傲慢才是。</textarea>
+          <span id="count"></span>
+        </div>
+        <div class="pair">
+          <label>作者<input type="text" id="author" value="刘慈欣" placeholder="作者姓名（选填）"></label>
+          <label>书名<input type="text" id="book" value="三体" placeholder="书名（选填）"></label>
+        </div>
+      </div>
+      <div class="library">
+        <h2 id="library-title">样式库</h2>
+        <div class="themes" role="radiogroup" aria-labelledby="library-title" id="themes"></div>
+      </div>
+      <div class="pair settings">
+        <label>壁纸尺寸
+          <span class="size">
+            <select id="size">
+              <option value="1440x3120">1440 × 3120</option>
+              <option value="1290x2796">1290 × 2796</option>
+              <option value="1179x2556">1179 × 2556</option>
+              <option value="1080x2400">1080 × 2400</option>
+              <option value="1080x1920">1080 × 1920</option>
+            </select>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </span>
+        </label>
+        <div>
+          <span id="position-label">文字位置</span>
+          <div class="positions" role="radiogroup" aria-labelledby="position-label">
+            <label><input type="radio" name="position" value="43"><span>偏上</span></label>
+            <label><input type="radio" name="position" value="55" checked><span>居中</span></label>
+            <label><input type="radio" name="position" value="67"><span>偏下</span></label>
+          </div>
+        </div>
+      </div>
+      <div class="actions">
+        <div role="status" id="error" hidden></div>
+        <div class="buttons">
+          <button class="enlarge" id="mobile-view" aria-haspopup="dialog" disabled>查看原图</button>
+          <button class="primary" id="download" disabled><svg aria-hidden="true"><use href="#save"/></svg><span>下载壁纸</span></button>
+        </div>
+      </div>
+    </section>
+    <section class="preview" aria-label="壁纸预览">
+      <div class="preview-bar">
+        <label class="switch"><input type="checkbox" id="clock" checked><span></span>锁屏预览</label>
+        <button class="enlarge" id="expand-view" aria-haspopup="dialog" disabled><svg aria-hidden="true"><use href="#expand"/></svg>查看原图</button>
+      </div>
+      <div class="device">
+        <div class="screen">
+          <canvas id="wallpaper" width="1440" height="3120" hidden></canvas>
+          <canvas id="preview" role="img" aria-label="书摘壁纸"></canvas>
+          <div id="overlay" aria-hidden="true">
+            <div class="clock"><span id="day"></span><span id="time"></span></div>
+            <div class="shortcuts">
+              <svg viewBox="0 0 24 24"><path d="M6.6 3.5h10.8M7 6.5h10l-2.3 4v9a1 1 0 0 1-1 1h-3.4a1 1 0 0 1-1-1v-9zM12 13v1"/></svg>
+              <svg viewBox="0 0 24 24"><path d="M4 7h3l2-3h6l2 3h3a1.5 1.5 0 0 1 1.5 1.5v9.8a1.5 1.5 0 0 1-1.5 1.5H4a1.5 1.5 0 0 1-1.5-1.5V8.5A1.5 1.5 0 0 1 4 7z"/><circle cx="12" cy="13" r="3.6"/></svg>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="caption" id="caption">正在准备壁纸…</p>
+    </section>
+  </main>
+  <dialog id="guide" aria-labelledby="help-title">
+    <button class="close" aria-label="关闭"><svg aria-hidden="true"><use href="#close"/></svg></button>
+    <h2 id="help-title">使用帮助</h2>
+    <h3>如何调整书摘？</h3>
+    <p>输入原文，按回车可手动换行。作者和书名都可以留空，书名号会自动补齐。长句会自动缩小字号，文字位置会避开锁屏时钟和底部按钮。</p>
+    <h3>如何保存壁纸？</h3>
+    <p>选择接近手机分辨率的尺寸，点击「下载壁纸」保存 PNG。也可以点「查看原图」，长按图片存入相册。锁屏时间和按钮只用于预览。</p>
+    <h3>内容会保存在哪里？</h3>
+    <p>图片在当前浏览器中生成，书摘不会提交到服务器。离开页面前请记得保存图片。</p>
+  </dialog>
+  <dialog id="original" aria-label="壁纸原图">
+    <button class="close" aria-label="关闭原图"><svg aria-hidden="true"><use href="#close"/></svg></button>
+    <img id="full" alt="壁纸原图">
+    <p>长按图片或点击下方按钮保存</p>
+    <a class="primary" id="save-original" download><svg aria-hidden="true"><use href="#save"/></svg>下载壁纸</a>
+  </dialog>
+</body>
+</html>
