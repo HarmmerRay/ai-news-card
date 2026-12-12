@@ -6,7 +6,7 @@
 
 ## 在线制作书摘壁纸
 
-[打开书摘壁纸](https://sub.hugme.space/quote-wallpaper/) · [产品导航](https://hugme.space/landing/)
+[打开书摘壁纸](https://sub.hugme.space/quote-wallpaper/) · [产品导航](https://sub.hugme.space/landing/)
 
 输入原文、作者和书名，选择背景、宽高比、画质与文字位置。回车可以手动换行，作者和书名均可省略。点击「下载壁纸」保存 PNG，手机上也可以点「查看原图」后长按保存。图片在浏览器里生成，原文不会发送到服务器。系统时间和锁屏控件只用于预览。
 
