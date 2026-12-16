@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 只发布壁纸静态站，首次在 us-vps 默认站点引入独立 location。
+# 只发布 goyuyi.com 的壁纸静态站和 Nginx 片段，站点路由由 go-management 维护。
 set -euo pipefail
 cd "$(dirname "$0")/.."
 server=${1:-us-vps}
@@ -18,11 +18,15 @@ set -euo pipefail
 stage=$1
 version=$2
 root=/var/www/quote-wallpaper
-config=/etc/nginx/sites-available/proxy-config
+config=/etc/nginx/sites-available/goyuyi.conf
 snippet=/etc/nginx/snippets/quote-wallpaper.conf
 exec 9>/run/lock/quote-wallpaper.lock
 flock 9
 trap 'rm -rf "$stage"' EXIT
+if ! awk -v path="$snippet;" '$1 == "include" && $2 == path { found=1 } END { exit !found }' "$config"; then
+  echo "请先在 $config 中引入 $snippet" >&2
+  exit 1
+fi
 mkdir -p "$root/assets" "$root/releases/$version"
 if [[ ! -d $root/assets/$version ]]; then
   chmod -R a+rX "$stage/assets/$version"
@@ -31,10 +35,9 @@ fi
 install -m 644 "$stage/index.html" "$root/releases/$version/index.html"
 previous=$(readlink "$root/current" || true)
 changed=false
-if ! grep -Fqx "    include $snippet;" "$config" || ! cmp -s "$stage/quote-wallpaper.conf" "$snippet"; then
+if ! cmp -s "$stage/quote-wallpaper.conf" "$snippet"; then
   changed=true
   backup=$(mktemp -d /root/quote-wallpaper-nginx.XXXXXXXX)
-  cp -p "$config" "$backup/proxy-config"
   if [[ -f $snippet ]]; then cp -p "$snippet" "$backup/quote-wallpaper.conf"; fi
   echo "Nginx 配置备份 $backup"
 fi
@@ -47,7 +50,6 @@ rollback() {
     unlink "$root/current"
   fi
   if $changed; then
-    cp -p "$backup/proxy-config" "$config"
     if [[ -f $backup/quote-wallpaper.conf ]]; then cp -p "$backup/quote-wallpaper.conf" "$snippet"; else rm -f "$snippet"; fi
     nginx -t && systemctl reload nginx
   fi
@@ -55,31 +57,24 @@ rollback() {
 }
 trap rollback ERR
 if $changed; then
-  python3 - "$config" "$snippet" <<'PY'
-import sys
-from pathlib import Path
-path = Path(sys.argv[1])
-config = path.read_text()
-include = '    include ' + sys.argv[2] + ';'
-if include not in config.splitlines():
-    anchor = '    # ---------- dinner-wheel'
-    if config.count(anchor) != 1 or '/quote-wallpaper' in config:
-        sys.exit('Nginx 站点结构变更，请检查路径')
-    path.write_text(config.replace(anchor, include + '\n\n' + anchor))
-PY
   install -m 644 "$stage/quote-wallpaper.conf" "$snippet"
   nginx -t
 fi
 ln -s "releases/$version" "$stage/current"
 mv -Tf "$stage/current" "$root/current"
 if $changed; then systemctl reload nginx; fi
-url=http://127.0.0.1/quote-wallpaper
+url=http://127.0.0.1:8813/quote-wallpaper
 for n in 1 2 3 4 5; do
-  if curl -fs "$url/" | cmp -s - "$stage/index.html"; then break; fi
+  if curl -fs --max-time 10 -H 'Host: goyuyi.com' "$url/" | cmp -s - "$stage/index.html"; then break; fi
   sleep 1
 done
-curl -fsS "$url/" | cmp -s - "$stage/index.html"
-curl -fsS "$url/assets/$version/app.js" | cmp -s - "$root/assets/$version/app.js"
+curl -fsS --max-time 10 -H 'Host: goyuyi.com' "$url/" | cmp -s - "$stage/index.html"
+curl -fsS --max-time 10 -H 'Host: goyuyi.com' "$url/assets/$version/app.js" | cmp -s - "$root/assets/$version/app.js"
+status=$(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' -H 'Host: sub.hugme.space' http://127.0.0.1:80/quote-wallpaper/)
+if [[ $status != 404 ]]; then
+  echo "sub.hugme.space/quote-wallpaper/ 应返回 404，实际为 $status" >&2
+  rollback
+fi
 trap - ERR
 echo "已发布 $version"
 REMOTE
