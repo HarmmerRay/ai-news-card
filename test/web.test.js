@@ -101,6 +101,43 @@ async function downloadPNG(page, size) {
   return createHash('sha256').update(png).digest();
 }
 
+test('窄屏导航能容纳共享账号，切换身份不会打断壁纸编辑', async t => {
+  const page = await openEditor(t);
+  // 独立静态站没有账号服务。用组件约定的最大宽度验证页眉布局。
+  await page.route('**/dinner-wheel/account.js', route => route.fulfill({
+    contentType: 'text/javascript',
+    body: `customElements.define('goyuyi-account', class extends HTMLElement {
+      connectedCallback() {
+        const button = document.createElement('button');
+        button.style.cssText = 'width: 80px; height: 40px; font-size: 14px';
+        button.textContent = '去登录';
+        button.onclick = () => {
+          button.style.width = 'calc(62px + var(--account-name-width, 9em))';
+          button.textContent = '示例账号';
+        };
+        this.attachShadow({mode: 'open'}).append(button);
+      }
+    });`,
+  }));
+  await page.reload();
+  await page.fill('#quote', '保留这段书摘');
+  await page.getByRole('button', { name: '去登录' }).click();
+  for (const width of [320, 375, 390, 480, 768, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    const fits = await page.locator('.bar').evaluate(bar => {
+      const { left, right } = bar.getBoundingClientRect();
+      const boxes = [...bar.querySelectorAll('h1, a, button, goyuyi-account')].map(el => el.getBoundingClientRect());
+      return boxes.every((box, i) => box.width > 0 && box.left >= (boxes[i - 1]?.right ?? left) && box.right <= right);
+    });
+    assert.ok(fits, `页眉在 ${width}px 的屏幕上挤压或溢出`);
+  }
+  await page.setViewportSize({ width: 320, height: 640 });
+  assert.ok(await page.getByRole('link', { name: '产品导航' }).isVisible());
+  await page.getByRole('button', { name: '使用帮助' }).click();
+  assert.ok(await page.isVisible('#guide'));
+  assert.equal(await page.inputValue('#quote'), '保留这段书摘');
+});
+
 test('手机预览显示《三体》示例，五种主题、比例、画质和书摘字段都能更新画面', async t => {
   const page = await openEditor(t);
   let preview = await waitForPreview(page, '1440x3120');

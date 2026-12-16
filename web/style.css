@@ -35,7 +35,14 @@ header { border-bottom: 1px solid #e8e6df; }
 h1 { font: 700 24px/1 var(--serif); letter-spacing: .08em; gap: 12px; color: #1e4136; }
 nav { color: #515952; font-size: 14px; }
 nav a, nav button { min-height: 40px; }
-nav button { margin-left: 22px; }
+nav button, goyuyi-account { margin-left: 22px; }
+goyuyi-account {
+  --account-accent: var(--green);
+  --account-ink: var(--ink);
+  --account-surface: #fffefa;
+  --account-border: var(--line);
+  --account-muted: var(--faint);
+}
 nav a::after { content: ''; background: var(--line); height: 15px; width: 1px; margin-left: 15px; }
 main { display: grid; grid-template-columns: minmax(0, .965fr) minmax(0, 1fr); gap: clamp(40px, 6.4vw, 96px); margin-block: clamp(22px, 4vh, 70px); }
 .editor { min-width: 0; align-self: center; display: flex; flex-direction: column; gap: var(--gap); padding-block: 4px; }
@@ -170,7 +177,8 @@ dialog::backdrop { background: #181b18a8; backdrop-filter: blur(6px); }
   nav { font-size: 12px; }
   nav svg { width: 14px; height: 14px; }
   nav a, nav button { gap: 4px; }
-  nav button { margin-left: 12px; }
+  nav button, goyuyi-account { margin-left: 12px; }
+  goyuyi-account { --account-name-width: clamp(3.5em, 100vw - 322px, 6em); }
   nav a::after { margin-left: 8px; }
   main { display: flex; flex-direction: column-reverse; gap: 14px; margin-block: 14px 0; }
   .preview { border-radius: 16px; height: clamp(270px, 36svh, 360px); }
@@ -195,8 +203,16 @@ dialog::backdrop { background: #181b18a8; backdrop-filter: blur(6px); }
   #mobile-view { display: flex; border-radius: 11px; border: 1px solid #b9c9bf; color: var(--green); flex: 0 0 32%; }
   #error { font-size: 13px; }
 }
+@media (max-width: 479px) {
+  nav a, nav button { width: 40px; margin-left: 0; }
+  nav a::after, nav span { display: none; }
+  nav svg { width: 19px; height: 19px; }
+  goyuyi-account { margin-left: 6px; }
+}
+@media (max-width: 360px) {
+  h1 img { display: none; }
+}
 @media (max-width: 380px) {
-  nav svg { display: none; }
   .bar, main { width: calc(100% - 28px); }
   .themes { gap: 9px; }
   .segments { font-size: 13px; }
